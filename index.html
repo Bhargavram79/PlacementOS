@@ -1,0 +1,142 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PlacementOS</title>
+<style>
+:root{--bg:#F8FAFC;--card:#fff;--ink:#172554;--line:#e2e8f0}
+.dark{--bg:#0b1228;--card:#141d3f;--ink:#e8edfb;--line:#29376b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+nav{position:fixed;inset:0 auto 0 0;width:220px;background:#172554;padding:16px 12px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+nav:before{content:"PlacementOS";color:#fff;font-size:22px;font-weight:700;padding:0 10px 16px}
+nav button{background:none;border:0;color:#c7d2fe;text-align:left}nav button:hover,nav .on{background:#2563EB;color:#fff}
+main{margin-left:220px;padding:28px;max-width:1000px}
+button,input,select,textarea{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}button{cursor:pointer;font-weight:600}
+main button:hover{border-color:#2563EB}textarea{width:100%;min-height:80px}
+h2{font-size:24px;margin:20px 0 8px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}a{color:#3b82f6}small{opacity:.7}.w{border-left:5px solid #F59E0B}
+.c:has(>label>input:checked){border-left:5px solid #16A34A}
+progress{width:100%;height:8px;accent-color:#16A34A}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.stats .c{margin:0}.stats b{display:block;font-size:28px;color:#2563EB}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere}.me{margin-left:15%;border-color:#2563EB}
+@media(max-width:720px){nav{position:static;width:auto;flex-direction:row;flex-wrap:wrap}main{margin:0;padding:14px}}
+</style></head><body><nav id="nav"></nav><main id="m"></main><script>
+const KEY='placementos',START='2026-12-24',END='2027-05-02',SHEET='https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet';
+const blank=()=>({done:{},note:{},moved:{},dsa:{},extra:[],jobs:[],dark:false});
+let S=blank();try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save. Export a backup now.')}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const add=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
+const now=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const mode=d=>d>='2027-04-19'?'Semester exam':(d>='2027-02-08'&&d<='2027-02-13')||(d>='2027-04-12'&&d<='2027-04-17')?'Midterm':d>='2027-03-15'&&d<='2027-03-20'?'Lab exam':'Normal';
+const DSA=['two-sum','best-time-to-buy-and-sell-stock','move-zeroes','maximum-subarray','sort-colors','binary-search','search-in-rotated-sorted-array','valid-anagram','longest-consecutive-sequence','3sum','longest-substring-without-repeating-characters','reverse-linked-list','linked-list-cycle','valid-parentheses','next-greater-element-i','subsets','combination-sum','single-number','maximum-depth-of-binary-tree','validate-binary-search-tree','kth-largest-element-in-an-array','assign-cookies','number-of-islands','course-schedule','climbing-stairs','house-robber','coin-change','longest-common-subsequence','implement-trie-prefix-tree'];
+const title=s=>s.replace(/-/g,' ').replace(/^./,c=>c.toUpperCase());
+const TOPICS={Java:'Syntax,Data types,Arrays and Strings,Methods,OOP and constructors,Inheritance,Polymorphism,Abstraction and encapsulation,Interfaces,Exceptions,Collections,Generics,Lambdas and Streams,Multithreading,JVM',SQL_DBMS:'Keys,Normalization,Joins,Subqueries,Transactions and ACID,Indexing,Window functions',OS:'Processes and threads,Scheduling,Synchronization,Deadlocks,Memory management,Virtual memory',CN:'OSI and TCP/IP,TCP and UDP,DNS,HTTP and HTTPS,REST and status codes',Web:'HTML,CSS Flexbox and Grid,JavaScript basics,DOM and events,Promises and fetch,React components and state,React routing and APIs,Git and GitHub,Spring Boot REST,JPA and MySQL,Spring Security and JWT,JUnit and Mockito,Docker and CI/CD,Deployment'};
+const P1='Plan screens and database,Spring Boot setup,Registration,Login,Dashboard,Problem list API,Problem page,Code editor,Judge0 submission,Submission history,Test cases and verdicts,Admin questions,Leaderboard,Tests,Docker and CI,Deploy'.split(',');
+const P2='Plan database,Spring Boot setup,User registration,Add API endpoint,List services,Manual health check,Scheduled checks,Save status and response time,History page,Uptime statistics,Failure detection,Incidents,Dashboard and search,Tests,Docker and CI,Deploy'.split(',');
+const all=Object.values(TOPICS).flatMap(x=>x.split(','));
+const DAYS=[],byId={};let t=0,q=0,a=0,b=0;
+for(let d=START;d<=END;d=add(d,1)){
+ const w=new Date(d).getUTCDay(),m=mode(d),list=[];
+ const T=(k,n,min)=>list.push({id:d+'#'+list.length,k,n,min});
+ if(m=='Semester exam')T('Exam','University exam preparation comes first',0);
+ else if(m!='Normal'){T('DSA','Light revision of one solved problem',m=='Midterm'?25:20);if(m=='Lab exam')T('Exam','Practise lab programs',45)}
+ else if(d>='2027-04-11')T('Revision','Revise weak topics and interview questions',45);
+ else if(w==1||w==2)T('CRT','Re-solve today’s CRT problems without looking',45);
+ else{
+  const long=w==4||w==0,p=DSA[q++%DSA.length];
+  T('DSA',title(p),long?90:45);
+  if(long){for(const[L,i,min,name]of[[P1,a++,90,'Project 1'],[P2,b++,60,'Project 2']])T(name,i<L.length*2?(i%2?'Test and explain: ':'Build: ')+L[i>>1]:'Improve, document and practise explaining it',min);if(w==0)T('Review','Weekly review: what was weak, what to repeat',30)}
+  else T('Learn',all[t++%all.length],30);
+ }
+ DAYS.push({d,m,list});list.forEach(x=>byId[x.id]={...x,d});
+}
+const on=d=>Object.values(byId).filter(x=>(S.moved[x.id]||x.d)==d);
+let page='Today',sel=now()<START?START:now()>END?END:now(),week=Math.floor((Date.parse(sel)-Date.parse(START))/6048e5);
+const task=x=>`<div class="c"><label class="row"><input type="checkbox" data-done="${x.id}" ${S.done[x.id]?'checked':''}><b>${esc(x.k)}: ${esc(x.n)}</b></label><small>${x.min?x.min+' min':''} ${S.moved[x.id]?'(moved from '+x.d+')':''}</small>
+<div class="row">${x.k=='DSA'&&x.min>25?`<a target="_blank" href="https://leetcode.com/problems/${DSA.find(p=>title(p)==x.n)}/">LeetCode</a>`:''}${x.k=='Learn'||x.k.startsWith('Project')?`<a target="_blank" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.n.replace(/^.*?: /,'')+' Java tutorial English')}">Search videos</a>`:''}<small>Move to</small><input type="date" min="${START}" max="${END}" data-move="${x.id}"></div></div>`;
+const day=d=>{const D=DAYS.find(x=>x.d==d),L=on(d);return`<h2>${new Date(d).toDateString()}</h2><p class="c ${D.m=='Normal'?'':'w'}">${D.m} mode, ${L.reduce((s,x)=>s+x.min,0)} minutes planned</p>${L.map(task).join('')||'<p>Nothing planned.</p>'}<textarea data-note="${d}" placeholder="Notes and self-assessment">${esc(S.note[d])}</textarea>`};
+const bar=(n,v,m)=>`<div class="c">${n}: ${v} of ${m}<progress value="${v}" max="${m||1}"></progress></div>`;
+const PAGES={
+Today:()=>(now()<START?'<p>Your roadmap starts on 24 December. This is Day 1.</p>':'')+day(sel),
+Roadmap:()=>{const s=add(START,week*7);return`<div class="row"><button data-week="-1">Previous</button><b>Week ${week+1}</b><button data-week="1">Next</button></div><div class="row c">${[0,1,2,3,4,5,6].map(i=>add(s,i)).filter(d=>d<=END).map(d=>`<button data-day="${d}">${new Date(d).toDateString().slice(0,10)}${on(d).every(x=>S.done[x.id])&&on(d).length?' ✓':''}</button>`).join('')}</div>${day(sel)}`},
+DSA:()=>`<p>A starter list of common problems. It has <b>not been verified</b> against the sheet: check each on <a target="_blank" href="${SHEET}">Striver A2Z</a> and add more below.</p><div class="row"><input id="pn" placeholder="Problem name"><input id="pu" placeholder="https:// link"><button data-act="addp">Add problem</button></div>`+[...DSA.map(p=>({n:title(p),u:'https://leetcode.com/problems/'+p+'/'})),...S.extra].map(p=>{const r=S.dsa[p.n]||{};return`<div class="c"><a target="_blank" href="${esc(p.u)}">${esc(p.n)}</a><div class="row"><select data-p="${esc(p.n)}" data-f="s">${['Not tried','Green: solved alone','Yellow: used a hint','Red: could not solve'].map(o=>`<option ${r.s==o?'selected':''}>${o}</option>`).join('')}</select><input data-p="${esc(p.n)}" data-f="x" value="${esc(r.x)}" placeholder="Hints, mistakes, time and space complexity"></div>${r.on?`<small>Revise on ${add(r.on,1)} and ${add(r.on,7)}</small>`:''}</div>`}).join('')+'<div class="c"><b>45-minute method</b><br>5 understand, 10 brute force, 10 improve, 15 code, 5 check complexity. Take one hint only after 20 minutes.</div>',
+Learn:()=>Object.entries(TOPICS).map(([g,l])=>`<h3>${g.replace('_',' and ')}</h3>`+l.split(',').map(n=>`<div class="c row"><label><input type="checkbox" data-done="L:${n}" ${S.done['L:'+n]?'checked':''}> ${n}</label><a target="_blank" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n+' tutorial English')}">Search videos</a></div>`).join('')).join(''),
+Internships:()=>`<div class="c row"><input id="co" placeholder="Company"><input id="ro" placeholder="Role"><input id="dl" type="date" title="Deadline"><input id="ur" placeholder="https:// link"><input id="el" placeholder="Eligibility, CGPA, skills"><button data-act="addj">Add internship</button></div>`+S.jobs.map((j,i)=>`<div class="c"><b>${esc(j.co)}</b>, ${esc(j.ro)}<br><small>Deadline: ${esc(j.dl)||'not set'} | ${esc(j.el)}</small><div class="row">${/^https?:/.test(j.ur)?`<a target="_blank" href="${esc(j.ur)}">Open</a>`:''}<select data-job="${i}">${'Saved,Eligible,Not eligible,To apply,Applied,Assessment,Interview,Selected,Rejected'.split(',').map(o=>`<option ${j.st==o?'selected':''}>${o}</option>`).join('')}</select><button data-del="${i}">Delete</button></div></div>`).join(''),
+Progress:()=>{const L=Object.values(byId),n=k=>L.filter(x=>x.k==k),c=a=>a.filter(x=>S.done[x.id]).length,r=Object.values(S.dsa);return bar('All roadmap tasks',c(L),L.length)+['DSA','CRT','Project 1','Project 2'].map(k=>bar(k,c(n(k)),n(k).length)).join('')+bar('Learning topics',all.filter(x=>S.done['L:'+x]).length,all.length)+['Green','Yellow','Red'].map(g=>`<div class="c">${g}: ${r.filter(x=>x.s?.startsWith(g)).length} problems</div>`).join('')+`<div class="c"><b>Exams</b><br>8–13 Feb internals, 15–20 Mar lab, 12–17 Apr internals, 19 Apr–2 May semester end</div><div class="c row"><button data-act="exp">Export backup</button><label>Restore <input type="file" id="imp" accept=".json"></label></div>`}
+};
+
+S.chats||=[];
+let cur=null,temp=null,img=null,file='',busy=false,status='Not tested',draft='';
+const pc=()=>{try{return localStorage.getItem('pcode')||''}catch(e){return''}};
+const chat=()=>cur=='temp'?temp:S.chats.find(c=>c.id==cur);
+const MODES=['Ask a doubt','Teach me','Build with me','Debug with me','Interview me','Resume and job match'];
+const attach=()=>`<label class="row">Attach (PDF, DOCX, text, code, PNG, JPG) <input type="file" id="up" accept=".pdf,.docx,.txt,.java,.js,.json,.png,.jpg,.jpeg"></label><small id="fn">${file?'Text file attached':img?'Image attached':''}</small>`;
+const fallback={'DSA hints':'Write a small example. Solve by brute force. Find repeated work. Think of sorting, hashing, two pointers, binary search, stack or DP.','Debugging':'Read the first error line. Find your file and line number. Print the values. Change one thing at a time.','Resume':'Use action, technology and result. List only work you really did. Keep one page.'};
+PAGES['AI Assistant']=()=>{if(S.aiOff)return'<h2>AI is off</h2>'+Object.entries(fallback).map(([k,v])=>`<div class="c"><b>${k}</b><br>${v}</div>`).join('');
+const c=chat();return`<h2>AI Assistant</h2><div class="row"><select data-chat><option value="">Choose a saved chat</option>${S.chats.map(x=>`<option value="${x.id}" ${x.id==cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button data-ai="new">New chat</button><button data-ai="temp">Temporary chat</button>${c&&cur!='temp'?'<button data-ai="ren">Rename</button><button data-ai="rm">Delete</button>':''}</div>${(c?.msgs||[]).map(x=>`<div class="c msg ${x.role=='user'?'me':''}">${esc(x.content.slice(0,6000))}</div>`).join('')}${busy?'<p>Thinking…</p>':''}<div class="c"><select id="md">${MODES.map(x=>`<option>${x}</option>`).join('')}</select><textarea id="q" placeholder="Ask a question, or paste code, an error or a job description">${esc(draft)}</textarea>${attach()}<div class="row"><button data-ai="send">Send</button><small>Attached content is sent to Groq. Remove phone numbers and IDs first.</small></div></div>`};
+PAGES.Resume=()=>`<h2>Resume</h2><p>Edit your resume here. It stays in this browser. Only add facts that are true.</p><textarea data-resume style="min-height:320px">${esc(S.resume)}</textarea><textarea id="jd" placeholder="Paste the job description"></textarea><div class="row"><button data-ai="tailor">Tailor with AI</button><button data-ai="print">Print or save as PDF</button><button data-ai="doc">Download for Word (.doc)</button></div>`;
+PAGES['AI Settings']=()=>`<h2>AI Settings</h2><div class="c">Provider: Groq free plan<br>Text model: openai/gpt-oss-120b<br>Image model: qwen/qwen3.8-27b<br>Status: ${esc(status)}<br><small>Published limits: about 30 requests a minute, 1,000 a day, 8K tokens a minute, 200K a day. Check your Groq Limits page. Do not add a card.</small></div><div class="row"><input id="pw" type="password" placeholder="App passcode" value="${esc(pc())}"><button data-ai="pw">Save and test</button><button data-ai="off">${S.aiOff?'Turn AI on':'Turn AI off'}</button></div>`;
+const P=(n,l)=>`<div class="c"><h3>${n}</h3>${l.map((x,i)=>`<div><label><input type="checkbox" data-done="${n}:${i}" ${S.done[n+':'+i]?'checked':''}> ${x}</label></div>`).join('')}<progress value="${l.filter((x,i)=>S.done[n+':'+i]).length}" max="${l.length}"></progress></div>`;
+PAGES['Development Studio']=()=>`<h2>Development Studio</h2><p>For each feature: learn it, build it, test it, then explain it aloud. Use the AI modes for help.</p>`+P('Online coding and assessment platform',P1)+P('API monitoring and incident management',P2);
+const today=PAGES.Today;
+PAGES.Today=()=>{const d=now(),L=Object.values(byId),k=on(sel),ex=['2027-02-08','2027-03-15','2027-04-12','2027-04-19'].find(x=>x>=d),job=S.jobs.find(j=>j.dl>=d),due=Object.entries(S.dsa).filter(([n,r])=>r.on&&(add(r.on,1)==d||add(r.on,7)==d));
+return`<h2>Dashboard</h2><div class="stats">${[[k.filter(x=>S.done[x.id]).length+'/'+k.length,'Tasks done for this day'],[Math.round(100*L.filter(x=>S.done[x.id]).length/L.length)+'%','Overall progress'],[Object.values(S.dsa).filter(r=>r.s?.startsWith('Red')).length,'Weak DSA problems'],[ex?Math.round((Date.parse(ex)-Date.parse(d))/864e5):'-','Days to next exam'],[job?esc(job.dl.slice(5)):'-','Next internship deadline'],[due.length,'Revisions due today']].map(([v,n])=>`<div class="c"><b>${v}</b>${n}</div>`).join('')}</div>${due.length?'<p class="c w">Revise: '+due.map(x=>esc(x[0])).join(', ')+'</p>':''}`+today()};
+const lib=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.append(e)});
+async function read(f){
+ if(f.size>2e6)return alert('Use a file under 2 MB.');
+ img=null;file='';
+ if(f.type.startsWith('image/')){const r=new FileReader();r.onload=()=>{img=r.result;fn.textContent='Image attached'};return r.readAsDataURL(f)}
+ const n=f.name.toLowerCase(),C='https://cdnjs.cloudflare.com/ajax/libs/';
+ try{
+  if(n.endsWith('.pdf')){await lib(C+'pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=C+'pdf.js/3.11.174/pdf.worker.min.js';const p=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;for(let i=1;i<=Math.min(p.numPages,8);i++)file+=(await(await p.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ')+'\n'}
+  else if(n.endsWith('.docx')){await lib(C+'mammoth/1.6.0/mammoth.browser.min.js');file=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+  else file=await f.text();
+  file=file.slice(0,9000);fn.textContent=file.trim()?'File attached (long files are shortened)':'No text found. Upload a screenshot instead.';
+ }catch(e){alert('Could not read this file.')}
+}
+async function ask(text){
+ if(busy)return;if(S.aiOff)return alert('Turn AI on in AI Settings.');
+ if(!chat()){cur=Date.now()+'';S.chats.push({id:cur,name:text.slice(0,40),msgs:[]})}
+ const c=chat(),pic=img;c.msgs.push({role:'user',content:text+(file?'\n\nAttached file:\n'+file:'')});
+ busy=true;img=null;file='';draft='';page='AI Assistant';save();draw();
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','x-passcode':pc()},body:JSON.stringify({messages:c.msgs,image:pic})}),d=await r.json();if(!r.ok)throw Error(d.error);c.msgs.push({role:'assistant',content:d.text});status='Connected. Requests left today: '+(d.left??'unknown')}
+ catch(e){status=e instanceof SyntaxError||e instanceof TypeError?'AI works only on your Vercel site, after setup.':e.message;draft=text;c.msgs.pop();alert(status)}
+ busy=false;save();draw()}
+addEventListener('click',e=>{const a=e.target.dataset.ai;if(!a)return;
+ if(a=='send'){const t=val('q');return t?ask('['+val('md')+'] '+t):alert('Type a question.')}
+ if(a=='tailor'){if(!S.resume||!val('jd'))return alert('Add your resume and the job description.');cur=null;img=null;file='';return ask('Compare my resume with this job. List eligibility, required skills, matches, gaps, improved bullets using only facts in my resume, a reordered ATS-friendly draft and interview questions.\nRESUME:\n'+S.resume.slice(0,6000)+'\nJOB:\n'+val('jd').slice(0,4000))}
+ if(a=='print'||a=='doc'){if(!confirm('Is every line in this resume true and approved by you?'))return;const h='<meta charset="utf-8"><pre style="font:11pt Calibri,sans-serif;white-space:pre-wrap">'+esc(S.resume)+'</pre>';if(a=='print'){const w=open('');if(w){w.document.write(h);w.document.close();w.print()}}else{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([h],{type:'application/msword'}));l.download='resume.doc';l.click()}return}
+ if(a=='new'){cur=null;draft=''}
+ if(a=='temp'){cur='temp';temp={msgs:[]}}
+ if(a=='ren'){const n=prompt('New name (tip: Java - OOP)',chat().name);if(n)chat().name=n}
+ if(a=='rm'){if(!confirm('Delete this chat?'))return;S.chats=S.chats.filter(c=>c.id!=cur);cur=null}
+ if(a=='off')S.aiOff=!S.aiOff;
+ if(a=='pw'){try{localStorage.setItem('pcode',val('pw'))}catch(e){}cur='temp';temp={msgs:[]};return ask('Reply with OK')}
+ save();draw()});
+addEventListener('change',e=>{const t=e.target;
+ if(t.id=='up'&&t.files[0])read(t.files[0]);
+ if('chat'in t.dataset){cur=t.value;draw()}
+ if('resume'in t.dataset){S.resume=t.value;save()}});
+addEventListener('input',e=>{if(e.target.id=='q')draft=e.target.value});
+function draw(){document.documentElement.className=S.dark?'dark':'';nav.innerHTML=Object.keys(PAGES).map(p=>`<button data-page="${p}" class="${p==page?'on':''}">${p}</button>`).join('')+'<button data-act="dark">Light/Dark</button>';m.innerHTML=PAGES[page]()}
+const val=i=>document.getElementById(i).value.trim();
+document.onclick=e=>{const d=e.target.dataset;
+ if(d.page){page=d.page;if(page=='Today'){sel=now()<START?START:now()>END?END:now()}}
+ else if(d.week){week=Math.max(0,Math.min(18,week+ +d.week));sel=add(START,week*7)}
+ else if(d.day)sel=d.day;
+ else if(d.del){if(!confirm('Delete this internship?'))return;S.jobs.splice(d.del,1)}
+ else if(d.act=='dark')S.dark=!S.dark;
+ else if(d.act=='addp'){if(!val('pn')||!/^https:\/\//.test(val('pu')))return alert('Enter a name and an https link.');S.extra.push({n:val('pn'),u:val('pu')})}
+ else if(d.act=='addj'){if(!val('co'))return alert('Enter a company.');S.jobs.push({co:val('co'),ro:val('ro'),dl:val('dl'),ur:val('ur'),el:val('el'),st:'Saved'});S.jobs.sort((a,b)=>(a.dl||'9').localeCompare(b.dl||'9'))}
+ else if(d.act=='exp'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='placementos-backup.json';l.click();return}
+ else return;
+ save();draw()};
+document.onchange=e=>{const el=e.target,d=el.dataset,v=el.value;
+ if(el.id=='imp'){el.files[0]?.text().then(x=>{try{const o=JSON.parse(x);if(!o.done||!Array.isArray(o.jobs))throw 0;if(confirm('Replace current data with this backup?')){S={...blank(),...o};save();draw()}}catch(e){alert('This is not a PlacementOS backup.')}});return}
+ if(d.done)S.done[d.done]=el.checked;
+ else if(d.note)S.note[d.note]=v;
+ else if(d.move){if(!v||v<START||v>END)return;S.moved[d.move]=v}
+ else if(d.p){const r=S.dsa[d.p]||={};r[d.f]=v;if(d.f=='s')r.on=v=='Not tried'?null:now()}
+ else if(d.job)S.jobs[d.job].st=v;
+ else return;
+ save();if(!d.note)draw()};
+draw();
+</script></body></html>
